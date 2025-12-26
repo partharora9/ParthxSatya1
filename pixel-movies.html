@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PIXELMOVIES</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        background: '#141414',
+                        primary: '#E50914',
+                        'card-bg': '#181818',
+                        'zinc-850': '#1f1f1f',
+                        'gray-400': '#b3b3b3',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    scale: {
+                        '102': '1.02',
+                    },
+                    transitionDuration: {
+                        '400': '400ms',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --background: #141414;
+            --foreground: #ffffff;
+            --primary: #E50914;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--foreground);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Hide Scrollbar */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Glass Header */
+        .glass-header {
+            background: linear-gradient(to bottom, rgba(0, 0, 0, 0.7) 10%, rgba(0, 0, 0, 0) 100%);
+            transition: background-color 0.4s;
+        }
+
+        .glass-header.scrolled {
+            background-color: #141414;
+        }
+
+        /* Hero Gradient */
+        .hero-gradient {
+            background: linear-gradient(77deg, rgba(0, 0, 0, .4) 0, rgba(0, 0, 0, 0) 85%);
+        }
+
+        .hero-bottom-gradient {
+            background: linear-gradient(180deg, rgba(20, 20, 20, 0) 0%, rgba(20, 20, 20, 1) 100%);
+        }
+
+        /* Card Hover */
+        .card-wrapper:hover .card-content {
+            transform: scale(1.05);
+            /* Simplified for performance */
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+            z-index: 50;
+        }
+
+        /* Skeleton Shimmer */
+        .skeleton {
+            background: #202020;
+            background-image: linear-gradient(to right, #202020 0%, #303030 20%, #202020 40%, #202020 100%);
+            background-repeat: no-repeat;
+            background-size: 800px 100%;
+            animation-duration: 1s;
+            animation-fill-mode: forwards;
+            animation-iteration-count: infinite;
+            animation-name: shimmer;
+            animation-timing-function: linear;
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: -468px 0;
+            }
+
+            100% {
+                background-position: 468px 0;
+            }
+        }
+
+        .top-10-rank {
+            -webkit-text-stroke: 4px #595959;
+            color: black;
+            font-family: 'Inter', sans-serif;
+            font-weight: 900;
+            font-size: 200px;
+            /* massive size */
+            line-height: 1;
+            position: absolute;
+            left: -30px;
+            bottom: -20px;
+            z-index: 0;
+            letter-spacing: -10px;
+            pointer-events: none;
+        }
+
+        /* Scroll Buttons */
+        .scroll-btn {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(20, 20, 20, 0.5);
+            width: 3rem;
+            opacity: 0;
+            transition: all 0.3s;
+            cursor: pointer;
+            border: none;
+            color: white;
+        }
+
+        .scroll-btn:hover {
+            background: rgba(20, 20, 20, 0.7);
+            width: 3.5rem;
+        }
+
+        .scroll-btn svg {
+            transition: transform 0.2s;
+        }
+
+        .scroll-btn:hover svg {
+            transform: scale(1.2);
+        }
+
+        .group\/row:hover .scroll-btn {
+            opacity: 1;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 1.2s ease-out forwards;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-slide-up {
+            animation: slideUp 1s ease-out 0.3s forwards;
+            opacity: 0;
+            /* init hidden */
+        }
+    </style>
+</head>
+
+<body class="bg-background text-white selection:bg-red-600 selection:text-white">
+
+    <div id="app" class="relative min-h-screen pb-10">
+        <!-- App Content Injected Here -->
+    </div>
+
+    <!-- Video Player Modal -->
+    <div id="player-modal"
+        class="hidden fixed inset-0 z-[100] flex items-center justify-center bg-black/90 backdrop-blur-md opacity-0 transition-opacity duration-300">
+        <div id="modal-content"
+            class="relative w-full max-w-6xl aspect-video bg-black shadow-2xl scale-95 transition-transform duration-300 overflow-hidden rounded-lg border border-white/10">
+            <div class="absolute -top-12 right-0 flex gap-4">
+                <button onclick="closePlayer()" class="text-white hover:text-red-500 transition scale-110">
+                    <i data-lucide="x-circle" class="h-10 w-10"></i>
+                </button>
+            </div>
+            <div id="iframe-container" class="h-full w-full"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const TMDB_API_KEY = ''; // USER: Paste your TMDB API Key here
+        const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
+        const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/original';
+        const POSTER_BASE_URL = 'https://image.tmdb.org/t/p/w500';
+
+        // --- STATE ---
+        let appState = {
+            view: 'home',
+            searchQuery: '',
+            heroMovies: [],
+            currentHeroIndex: 0,
+            heroInterval: null,
+            categories: [],
+            loading: true
+        };
+
+        const GENRE_MAP = {
+            28: "Action", 12: "Adventure", 16: "Animation", 35: "Comedy", 80: "Crime",
+            99: "Documentary", 18: "Drama", 10751: "Family", 14: "Fantasy", 36: "History",
+            27: "Horror", 10402: "Music", 9648: "Mystery", 10749: "Romance", 878: "Sci-Fi",
+            10770: "TV Movie", 53: "Thriller", 10752: "War", 37: "Western", 10765: "Sci-Fi & Fantasy",
+            10759: "Action & Adventure"
+        };
+
+        const STATIC_DATA = [
+            { id: 157336, title: "Interstellar", overview: "The adventures of a group of explorers who make use of a newly discovered wormhole.", backdrop_path: "https://image.tmdb.org/t/p/original/xu9zaAevzQ5nnrsXN6JcahLnG4i.jpg", poster_path: "https://image.tmdb.org/t/p/w500/gEU2QniL6E8AHtMYvCXNF0vOTQb.jpg", vote_average: 8.4, media_type: 'movie', genre_ids: [12, 878, 18], release_date: "2014-11-05" },
+            { id: 299534, title: "Avengers: Endgame", overview: "After the devastating events of Avengers: Infinity War, the universe is in ruins.", backdrop_path: "https://image.tmdb.org/t/p/original/7RyHsO4yDXtBv1zUU3mTpHeQ0d5.jpg", poster_path: "https://image.tmdb.org/t/p/w500/or06FN3Dka5tukK1e9sl16pB3iy.jpg", vote_average: 8.3, media_type: 'movie', genre_ids: [28, 12, 878], release_date: "2019-04-24" },
+            { id: 66732, title: "Stranger Things", overview: "When a young boy vanishes, a small town uncovers a mystery involving secret experiments.", backdrop_path: "https://image.tmdb.org/t/p/original/56v2KjBlU4XaOv9rVYkJu64Bm8Z.jpg", poster_path: "https://image.tmdb.org/t/p/w500/49WJfeN0moxb9IPfGn8AIqMGskD.jpg", vote_average: 8.6, media_type: 'tv', genre_ids: [18, 10765, 9648], first_air_date: "2016-07-15" },
+            { id: 27205, title: "Inception", overview: "Cobb, a skilled thief who commits corporate espionage by entering the shared dream state of his targets.", backdrop_path: "https://image.tmdb.org/t/p/original/8ZKKq5vdf52i62eF7qGgP4lS5j.jpg", poster_path: "https://image.tmdb.org/t/p/w500/ljs96ucOv81TER7HQ30hJhDb1BS.jpg", vote_average: 8.3, media_type: 'movie', genre_ids: [28, 878, 12], release_date: "2010-07-15" },
+            { id: 155, title: "The Dark Knight", overview: "Batman raises the stakes in his war on crime. With the help of Lt. Jim Gordon and DA Harvey Dent.", backdrop_path: "https://image.tmdb.org/t/p/original/nMKdUUepR0i5zn0y1T4CsSB5chy.jpg", poster_path: "https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg", vote_average: 8.5, media_type: 'movie', genre_ids: [18, 28, 80], release_date: "2008-07-14" },
+            { id: 19995, title: "Avatar", overview: "In the 22nd century, a paraplegic Marine is dispatched to the moon Pandora on a unique mission.", backdrop_path: "https://image.tmdb.org/t/p/original/vL5LR6WdxWPjCqv399xIxVRg8kg.jpg", poster_path: "https://image.tmdb.org/t/p/w500/kyeqWdyUXW608qlYkRqosgbbJyK.jpg", vote_average: 7.5, media_type: 'movie', genre_ids: [28, 12, 14, 878], release_date: "2009-12-15" },
+            { id: 603, title: "The Matrix", overview: "Set in the 22nd century, The Matrix tells the story of a computer hacker who joins a group of underground insurgents.", backdrop_path: "https://image.tmdb.org/t/p/original/l4QHerTSbMI7qgvasqxP36m9GR9.jpg", poster_path: "https://image.tmdb.org/t/p/w500/f89U3ADr1oiB1s9GkdPOEpXUk5H.jpg", vote_average: 8.2, media_type: 'movie', genre_ids: [28, 878], release_date: "1999-03-30" },
+            { id: 550, title: "Fight Club", overview: "A ticking-time-bomb insomniac and a slippery soap salesman channel primal male aggression into a shocking new form of therapy.", backdrop_path: "https://image.tmdb.org/t/p/original/rr7E0NoGKxvbkb89eR1GwfoYjpA.jpg", poster_path: "https://image.tmdb.org/t/p/w500/pB8BM7pdSp6B6Ih7Qf4n6aIIRHb.jpg", vote_average: 8.4, media_type: 'movie', genre_ids: [18], release_date: "1999-10-15" },
+            { id: 680, title: "Pulp Fiction", overview: "A burger-loving hit man, his philosophical partner, a drug-addled gangster's moll and a washed-up boxer converge in Los Angeles.", backdrop_path: "https://image.tmdb.org/t/p/original/suaEOtk1916guXlVTckVRPkt2Zh.jpg", poster_path: "https://image.tmdb.org/t/p/w500/d5NXSklXo0qyIYkgV94XAgMIckC.jpg", vote_average: 8.5, media_type: 'movie', genre_ids: [53, 80], release_date: "1994-09-10" },
+            { id: 13, title: "Forrest Gump", overview: "A man with a low IQ has accomplished great things in his life and been present during significant historic events.", backdrop_path: "https://image.tmdb.org/t/p/original/3h1JZGDhZ8nzxdgvkxha0qBqi05.jpg", poster_path: "https://image.tmdb.org/t/p/w500/saHP97rTPS5eLmrLQEcANmKrsFl.jpg", vote_average: 8.5, media_type: 'movie', genre_ids: [35, 18, 10749], release_date: "1994-07-06" }
+        ];
+
+        // --- API FUNCTIONS ---
+        async function fetchData(endpoint) {
+            if (!TMDB_API_KEY) return { results: STATIC_DATA };
+            try {
+                const response = await fetch(`${TMDB_BASE_URL}${endpoint}?api_key=${TMDB_API_KEY}&language=en-US`);
+                if (!response.ok) throw new Error('API Error');
+                const json = await response.json();
+                if (!json.results) return { results: [] }; // Safety check
+                return json;
+            } catch (error) {
+                console.error("Fetch error:", error);
+                return { results: STATIC_DATA };
+            }
+        }
+
+        async function loadContent() {
+            appState.loading = true;
+            render();
+
+            try {
+                let heroEndpoint, sections;
+                let heroTypeOverride = null;
+
+                if (appState.view === 'home') {
+                    heroEndpoint = '/trending/all/day';
+                    sections = [
+                        { title: 'Trending Now', endpoint: '/trending/all/day' },
+                        { title: 'Top 10 Movies in India Today', endpoint: '/trending/movie/day', type: 'top10' }, /* Added Top 10 */
+                        { title: 'Top Rated Movies', endpoint: '/movie/top_rated' },
+                        { title: 'Popular TV Shows', endpoint: '/tv/popular' },
+                        { title: 'Action Movies', endpoint: '/discover/movie?with_genres=28' },
+                        { title: 'Sci-Fi Hits', endpoint: '/discover/movie?with_genres=878' }
+                    ];
+                } else if (appState.view === 'tv') {
+                    heroEndpoint = '/tv/on_the_air';
+                    heroTypeOverride = 'tv';
+                    sections = [
+                        { title: 'Trending TV', endpoint: '/trending/tv/day' },
+                        { title: 'Top Rated TV', endpoint: '/tv/top_rated' },
+                        { title: 'Animation', endpoint: '/discover/tv?with_genres=16' },
+                        { title: 'Mystery', endpoint: '/discover/tv?with_genres=9648' }
+                    ];
+                } else if (appState.view === 'movies') {
+                    heroEndpoint = '/movie/now_playing';
+                    heroTypeOverride = 'movie';
+                    sections = [
+                        { title: 'Popular Movies', endpoint: '/movie/popular' },
+                        { title: 'Top Rated', endpoint: '/movie/top_rated' },
+                        { title: 'Upcoming', endpoint: '/movie/upcoming' },
+                        { title: 'Comedy', endpoint: '/discover/movie?with_genres=35' }
+                    ];
+                } else if (appState.view === 'new') {
+                    heroEndpoint = '/trending/all/week';
+                    sections = [
+                        { title: 'New on PixelMovies', endpoint: '/movie/now_playing' },
+                        { title: 'Airing Today', endpoint: '/tv/airing_today' },
+                        { title: 'Top Rated This Year', endpoint: '/discover/movie?primary_release_year=2024&sort_by=vote_average.desc' }
+                    ];
+                }
+
+                // Fetch Hero
+                // Fetch Hero
+                const heroData = await fetchData(heroEndpoint);
+                const viableHeroes = (heroData.results || []).filter(m => m.backdrop_path);
+                appState.heroMovies = viableHeroes.slice(0, 5);
+                if (appState.heroMovies.length === 0) appState.heroMovies = [STATIC_DATA[0]];
+
+                // DATA CLEANUP: Ensure proper media_type
+                appState.heroMovies.forEach(m => {
+                    if (heroTypeOverride) m.media_type = heroTypeOverride;
+                    if (!m.media_type) m.media_type = m.title ? 'movie' : 'tv';
+                });
+
+                // Fetch Sections
+                const categoryPromises = sections.map(async sec => {
+                    const data = await fetchData(sec.endpoint);
+                    return {
+                        title: sec.title,
+                        type: sec.type, // Pass specific type
+                        movies: (data.results || []).filter(m => m.backdrop_path)
+                    };
+                });
+                appState.categories = await Promise.all(categoryPromises);
+
+            } catch (e) {
+                console.error("Critical Load Error", e);
+                appState.heroMovies = [STATIC_DATA[0]];
+                appState.categories = [{ title: "Recommended", movies: STATIC_DATA }];
+            }
+
+            appState.loading = false;
+            render();
+        }
+
+        async function performSearch(query) {
+            if (!query) {
+                appState.view = 'home';
+                loadContent();
+                return;
+            }
+            appState.view = 'search';
+            appState.searchQuery = query;
+            appState.loading = true;
+            render();
+
+            const data = await fetchData(`/search/multi?query=${encodeURIComponent(query)}`);
+            appState.categories = [{
+                title: `Results for "${query}"`,
+                movies: (data.results || []).filter(m => m.backdrop_path && (m.media_type === 'movie' || m.media_type === 'tv'))
+            }];
+            appState.heroMovies = []; // No hero on search
+            appState.loading = false;
+            render();
+        }
+
+        // --- RENDER HELPERS ---
+
+        function getGenreNames(ids) {
+            if (!ids) return "";
+            return ids.slice(0, 3).map(id => GENRE_MAP[id]).filter(Boolean).join(' • ');
+        }
+
+        function getDate(movie) {
+            const date = movie.release_date || movie.first_air_date || '2025';
+            return date.split('-')[0];
+        }
+
+        function getMatchScore(vote) {
+            return Math.round((vote || 0) * 10);
+        }
+
+        // --- RENDERING ---
+        const app = document.getElementById('app');
+
+        function render() {
+            app.innerHTML = '';
+            app.appendChild(createNavbar());
+
+            if (appState.loading) {
+                app.appendChild(createLoader());
+                return;
+            }
+
+            const main = document.createElement('main');
+
+            if (appState.heroMovies.length > 0) {
+                main.appendChild(createHero());
+                startHeroCarousel();
+            } else if (appState.view === 'search') {
+                main.className = 'pt-24 min-h-screen';
+            }
+
+            const rowsContainer = document.createElement('div');
+            rowsContainer.className = appState.view === 'search' ? "px-4 md:px-12 space-y-8" : "relative z-10 -mt-32 md:-mt-52 pb-20 space-y-12";
+
+            appState.categories.forEach(cat => {
+                if (cat.type === 'top10') {
+                    rowsContainer.appendChild(createTopTenRow(cat.title, cat.movies.slice(0, 10)));
+                } else {
+                    rowsContainer.appendChild(createRow(cat.title, cat.movies));
+                }
+            });
+            main.appendChild(rowsContainer);
+            main.appendChild(createFooter());
+            app.appendChild(main);
+
+            lucide.createIcons();
+            window.onscroll = () => {
+                const nav = document.getElementById('navbar');
+                if (!nav) return;
+                if (window.scrollY > 0) nav.classList.add('scrolled', 'bg-black');
+                else nav.classList.remove('scrolled', 'bg-black');
+            };
+        }
+
+        function createLoader() {
+            const d = document.createElement('div');
+            d.className = "flex h-screen items-center justify-center bg-background";
+            d.innerHTML = `<div class="h-12 w-12 animate-spin rounded-full border-[3px] border-red-600 border-t-transparent"></div>`;
+            return d;
+        }
+
+        function createNavbar() {
+            const nav = document.createElement('nav');
+            nav.id = 'navbar';
+            nav.className = "fixed top-0 z-50 flex w-full items-center justify-between px-4 py-3 md:px-12 glass-header text-sm transition-colors duration-300";
+
+            const activeClass = "font-bold text-white cursor-default scale-105";
+            const inactiveClass = "font-medium text-gray-300 hover:text-gray-100 transition cursor-pointer";
+
+            nav.innerHTML = `
+                <div class="flex items-center gap-8">
+                    <h1 class="text-2xl md:text-3xl font-black text-red-600 cursor-pointer tracking-tighter" onclick="navigateTo('home')">PIXELMOVIES</h1>
+                    <ul class="hidden gap-6 md:flex">
+                        <li class="${appState.view === 'home' ? activeClass : inactiveClass}" onclick="navigateTo('home')">Home</li>
+                        <li class="${appState.view === 'tv' ? activeClass : inactiveClass}" onclick="navigateTo('tv')">TV Shows</li>
+                        <li class="${appState.view === 'movies' ? activeClass : inactiveClass}" onclick="navigateTo('movies')">Movies</li>
+                        <li class="${appState.view === 'new' ? activeClass : inactiveClass}" onclick="navigateTo('new')">New & Popular</li>
+                    </ul>
+                </div>
+                <div class="flex items-center gap-6">
+                    <div class="group relative flex items-center bg-transparent border border-white/20 p-1 rounded-full bg-black/50 overflow-hidden transition-all hover:bg-black/80 ring-1 ring-transparent focus-within:ring-white">
+                        <i data-lucide="search" class="w-4 h-4 ml-2 text-white"></i>
+                        <input type="text" 
+                            placeholder="Titles, people, genres" 
+                            class="bg-transparent border-none outline-none text-white text-sm px-2 w-[0px] focus:w-[150px] md:focus:w-[250px] transition-all duration-500 placeholder-gray-400 group-hover:w-[150px] group-focus-within:w-[250px]"
+                            onchange="performSearch(this.value)"
+                        >
+                    </div>
+                    <i data-lucide="bell" class="w-5 h-5 text-white cursor-pointer hover:text-gray-300 transition"></i>
+                    <div class="flex items-center gap-2 cursor-pointer group">
+                        <div class="w-8 h-8 rounded bg-blue-600 flex items-center justify-center text-xs font-bold">PM</div>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-white group-hover:rotate-180 transition duration-300"></i>
+                    </div>
+                </div>
+            `;
+            return nav;
+        }
+
+
+        function createHero() {
+            const el = document.createElement('header');
+            el.className = "relative h-[80vh] md:h-[95vh] w-full overflow-hidden transition-all duration-700";
+            el.id = "hero-section";
+
+            // Initial render of index 0
+            updateHeroContent(el, appState.heroMovies[0]);
+
+            return el;
+        }
+
+        function updateHeroContent(container, movie) {
+            if (!movie) return;
+            const backdrop = TMDB_API_KEY ? `${IMAGE_BASE_URL}${movie.backdrop_path}` : movie.backdrop_path;
+            const type = movie.media_type || (movie.title ? 'movie' : 'tv');
+
+            container.innerHTML = `
+                <div class="absolute inset-0 animate-fade-in">
+                    <img src="${backdrop}" class="h-full w-full object-cover select-none transition-opacity duration-700" alt="Hero">
+                    <div class="absolute inset-0 hero-gradient"></div>
+                    <div class="absolute bottom-0 left-0 right-0 h-64 hero-bottom-gradient"></div>
+                </div>
+                
+                <div class="relative z-10 flex h-full flex-col justify-center px-4 md:px-12 pb-32 w-full md:w-2/3 lg:w-1/2 animate-slide-up">
+                    <h1 class="text-4xl md:text-7xl font-black text-white drop-shadow-2xl mb-6 leading-[0.9] tracking-tighter">
+                        ${movie.title || movie.name}
+                    </h1>
+                    <div class="flex items-center gap-4 text-sm font-bold text-gray-100 mb-6 drop-shadow-md">
+                        <span class="text-green-500 font-black">${getMatchScore(movie.vote_average)}% Match</span>
+                        <span class="text-gray-400">${getDate(movie)}</span>
+                        <span class="border border-gray-500 rounded px-1.5 text-[10px] py-px bg-black/30">HD</span>
+                    </div>
+                    <p class="text-base md:text-xl text-white drop-shadow-lg line-clamp-3 mb-8 font-medium text-shadow">
+                        ${movie.overview}
+                    </p>
+                    <div class="flex items-center gap-4">
+                        <button onclick="handlePlay('${movie.id}', '${type}')" class="flex items-center gap-3 bg-white text-black px-7 py-3 rounded-[4px] font-bold text-lg hover:bg-gray-200 transition">
+                            <i data-lucide="play" class="w-6 h-6 fill-black"></i> Play
+                        </button>
+                        <button class="flex items-center gap-3 bg-gray-600/70 text-white px-7 py-3 rounded-[4px] font-bold text-lg hover:bg-gray-600/50 transition backdrop-blur-md">
+                            <i data-lucide="info" class="w-6 h-6"></i> More Info
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="absolute right-0 bottom-32 flex items-center gap-3">
+                    <button class="border border-white/30 rounded-full p-2 bg-black/20 backdrop-blur-sm mr-12 hover:border-white transition">
+                        <i data-lucide="volume-x" class="w-5 h-5 text-white"></i>
+                    </button>
+                    <div class="bg-gray-500/30 border-l-[3px] border-white py-1 px-4 pr-12 text-white font-bold backdrop-blur-md text-sm">
+                        13+
+                    </div>
+                </div>
+            `;
+
+            lucide.createIcons();
+        }
+
+        function startHeroCarousel() {
+            if (appState.heroInterval) clearInterval(appState.heroInterval);
+            appState.currentHeroIndex = 0;
+
+            appState.heroInterval = setInterval(() => {
+                const heroEl = document.getElementById('hero-section');
+                if (!heroEl) return;
+
+                appState.currentHeroIndex = (appState.currentHeroIndex + 1) % appState.heroMovies.length;
+                updateHeroContent(heroEl, appState.heroMovies[appState.currentHeroIndex]);
+            }, 8000);
+        }
+
+        function updateHeroContent(container, movie) {
+            if (!movie) return;
+            const backdrop = TMDB_API_KEY ? `${IMAGE_BASE_URL}${movie.backdrop_path}` : movie.backdrop_path;
+            const type = movie.media_type || (movie.title ? 'movie' : 'tv');
+
+            // Fade out effect (simple opacity rebuild)
+            // Ideally we double buffer, but for simplicity we replace innerHTML which causes a repaint.
+            // To make it smooth, we can transition the background image.
+
+            container.innerHTML = `
+                <div class="absolute inset-0 animate-fade-in">
+                    <img src="${backdrop}" class="h-full w-full object-cover select-none transition-opacity duration-700" alt="Hero">
+                    <div class="absolute inset-0 hero-gradient"></div>
+                    <div class="absolute bottom-0 left-0 right-0 h-64 hero-bottom-gradient"></div>
+                </div>
+                
+                <div class="relative z-10 flex h-full flex-col justify-center px-4 md:px-12 pb-32 w-full md:w-2/3 lg:w-1/2 animate-slide-up">
+                    <h1 class="text-4xl md:text-7xl font-black text-white drop-shadow-2xl mb-6 leading-[0.9] tracking-tighter">
+                        ${movie.title || movie.name}
+                    </h1>
+                    <div class="flex items-center gap-4 text-sm font-bold text-gray-100 mb-6 drop-shadow-md">
+                        <span class="text-green-500 font-black">${getMatchScore(movie.vote_average)}% Match</span>
+                        <span class="text-gray-400">${getDate(movie)}</span>
+                        <span class="border border-gray-500 rounded px-1.5 text-[10px] py-px bg-black/30">HD</span>
+                    </div>
+                    <p class="text-base md:text-xl text-white drop-shadow-lg line-clamp-3 mb-8 font-medium text-shadow">
+                        ${movie.overview}
+                    </p>
+                    <div class="flex items-center gap-4">
+                        <button onclick="handlePlay('${movie.id}', '${type}')" class="flex items-center gap-3 bg-white text-black px-7 py-3 rounded-[4px] font-bold text-lg hover:bg-gray-200 transition">
+                            <i data-lucide="play" class="w-6 h-6 fill-black"></i> Play
+                        </button>
+                        <button class="flex items-center gap-3 bg-gray-600/70 text-white px-7 py-3 rounded-[4px] font-bold text-lg hover:bg-gray-600/50 transition backdrop-blur-md">
+                            <i data-lucide="info" class="w-6 h-6"></i> More Info
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="absolute right-0 bottom-32 flex items-center gap-3">
+                    <button class="border border-white/30 rounded-full p-2 bg-black/20 backdrop-blur-sm mr-12 hover:border-white transition">
+                        <i data-lucide="volume-x" class="w-5 h-5 text-white"></i>
+                    </button>
+                    <div class="bg-gray-500/30 border-l-[3px] border-white py-1 px-4 pr-12 text-white font-bold backdrop-blur-md text-sm">
+                        13+
+                    </div>
+                </div>
+            `;
+
+            // Re-mount icons since innerHTML blew them away
+            lucide.createIcons();
+        }
+
+        function startHeroCarousel() {
+            if (appState.heroInterval) clearInterval(appState.heroInterval);
+            appState.currentHeroIndex = 0;
+
+            appState.heroInterval = setInterval(() => {
+                const heroEl = document.getElementById('hero-section');
+                if (!heroEl) return;
+
+                appState.currentHeroIndex = (appState.currentHeroIndex + 1) % appState.heroMovies.length;
+                updateHeroContent(heroEl, appState.heroMovies[appState.currentHeroIndex]);
+            }, 8000); // Rotate every 8 seconds
+        }
+
+        function createTopTenRow(title, movies) {
+            const section = document.createElement('div');
+            section.className = "relative pl-4 md:pl-12 group/row mb-12";
+            const rowId = 'row-' + Math.random().toString(36).substr(2, 9);
+
+            const cardsHtml = movies.map((m, index) => {
+                const imgUrl = TMDB_API_KEY ? `${POSTER_BASE_URL}${m.poster_path}` : m.poster_path;
+                let isTv = m.media_type === 'tv' || appState.view === 'tv' || m.name;
+
+                return `
+                    <div class="flex-none w-[200px] relative h-[280px] mr-4 cursor-pointer group/card">
+                         <!-- Rank Number -->
+                        <div class="top-10-rank">${index + 1}</div>
+                        
+                        <!-- Card -->
+                        <div class="absolute right-0 top-0 bottom-0 w-[160px] rounded-md overflow-hidden shadow-lg transition-transform duration-300 group-hover/card:scale-110 z-10 bg-zinc-800">
+                             <img src="${imgUrl}" loading="lazy" class="w-full h-full object-cover">
+                             
+                             <!-- Simple Overlay for Top 10 -->
+                             <div class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black to-transparent opacity-0 group-hover/card:opacity-100 transition-opacity flex items-end justify-center pb-4">
+                                <button class="bg-white rounded-full p-2 hover:scale-110 transition" onclick="handlePlay('${m.id}', '${isTv ? 'tv' : 'movie'}')">
+                                    <i data-lucide="play" class="w-4 h-4 fill-black text-black"></i>
+                                </button>
+                             </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            section.innerHTML = `
+                <h2 class="text-xl md:text-2xl font-bold text-gray-100 mb-6 hover:text-white transition cursor-pointer flex items-center gap-2">
+                    ${title}
+                </h2>
+                <div class="relative">
+                    <button class="scroll-btn left-0 rounded-r-md" onclick="scrollRow('${rowId}', -1)">
+                        <i data-lucide="chevron-left" class="w-8 h-8"></i>
+                    </button>
+                    <div id="${rowId}" class="flex overflow-x-auto hide-scrollbar pb-12 pl-8 scroll-smooth">
+                        ${cardsHtml}
+                    </div>
+                    <button class="scroll-btn right-0 rounded-l-md" onclick="scrollRow('${rowId}', 1)">
+                        <i data-lucide="chevron-right" class="w-8 h-8"></i>
+                    </button>
+                </div>
+            `;
+            return section;
+        }
+
+        function createRow(title, movies) {
+            const section = document.createElement('div');
+            section.className = "relative pl-4 md:pl-12 group/row";
+            const rowId = 'row-' + Math.random().toString(36).substr(2, 9);
+
+            const cardsHtml = movies.map(m => {
+                const imgUrl = TMDB_API_KEY ? `${POSTER_BASE_URL}${m.backdrop_path}` : m.backdrop_path;
+
+                // Robust type detection
+                // If it has 'title', likely movie. If 'name', likely tv.
+                // Priority: media_type -> view context -> property sniff
+                let isTv = false;
+                if (m.media_type === 'tv') isTv = true;
+                else if (m.media_type === 'movie') isTv = false;
+                else if (appState.view === 'tv') isTv = true;
+                else if (m.name) isTv = true; // Fallback
+
+                return `
+                    <div class="flex-none w-[200px] md:w-[260px] aspect-video relative cursor-pointer card-wrapper rounded-sm transition-all duration-300">
+                        <div class="card-content absolute inset-0 bg-zinc-800 rounded-md overflow-hidden shadow-black transition-all duration-300 origin-center group-hover:shadow-xl">
+                            <img src="${imgUrl}" loading="lazy" class="w-full h-full object-cover">
+                            
+                            <!-- Detailed Overlay on Hover -->
+                            <div class="absolute inset-x-0 bottom-0 top-0 bg-gradient-to-t from-black via-black/80 to-transparent opacity-0 hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4">
+                                
+                                <div class="flex items-center gap-3 mb-3">
+                                    <button class="bg-white rounded-full p-2 hover:scale-110 transition" onclick="handlePlay('${m.id}', '${isTv ? 'tv' : 'movie'}')">
+                                        <i data-lucide="play" class="w-3 h-3 fill-black text-black"></i>
+                                    </button>
+                                    <button class="border-2 border-gray-400 rounded-full p-2 hover:border-white transition">
+                                        <i data-lucide="plus" class="w-3 h-3 text-white"></i>
+                                    </button>
+                                    <button class="border-2 border-gray-400 rounded-full p-2 ml-auto hover:border-white transition">
+                                        <i data-lucide="chevron-down" class="w-3 h-3 text-white"></i>
+                                    </button>
+                                </div>
+
+                                <h4 class="font-bold text-white text-sm mb-1 line-clamp-1">${m.title || m.name}</h4>
+                                
+                                <div class="flex items-center gap-2 text-[10px] font-semibold text-gray-300 mb-1">
+                                    <span class="text-green-400">${getMatchScore(m.vote_average)}% Match</span>
+                                    <span class="border border-gray-500 px-1 rounded-sm">HD</span>
+                                    <span>${getDate(m)}</span>
+                                </div>
+                                
+                                <div class="text-[10px] text-gray-400 flex flex-wrap gap-1">
+                                    ${getGenreNames(m.genre_ids).split('•').slice(0, 2).join('•')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            section.innerHTML = `
+                <h2 class="text-lg md:text-xl font-bold text-gray-100 mb-3 hover:text-white transition cursor-pointer flex items-center gap-2 group/title">
+                    ${title} <span class="text-xs text-blue-400 opacity-0 group-hover/title:opacity-100 transition -translate-x-2 group-hover/title:translate-x-0 duration-300">Explore All ></span>
+                </h2>
+                <div class="relative">
+                    <button class="scroll-btn left-0 rounded-r-md -ml-4 md:-ml-12" onclick="scrollRow('${rowId}', -1)">
+                        <i data-lucide="chevron-left" class="w-8 h-8"></i>
+                    </button>
+                    <div id="${rowId}" class="flex gap-3 overflow-x-auto hide-scrollbar pb-8 pr-12 scroll-pl-12 scroll-smooth">
+                        ${cardsHtml}
+                    </div>
+                    <button class="scroll-btn right-0 rounded-l-md" onclick="scrollRow('${rowId}', 1)">
+                        <i data-lucide="chevron-right" class="w-8 h-8"></i>
+                    </button>
+                </div>
+            `;
+            return section;
+        }
+
+        function createFooter() {
+            const footer = document.createElement('footer');
+            footer.className = "py-20 px-12 text-center text-gray-500 text-sm mt-10 max-w-5xl mx-auto";
+            footer.innerHTML = `
+                <div class="social-links flex gap-6 justify-start mb-8 text-white">
+                    <i data-lucide="facebook" class="w-6 h-6 cursor-pointer opacity-80 hover:opacity-100"></i>
+                    <i data-lucide="instagram" class="w-6 h-6 cursor-pointer opacity-80 hover:opacity-100"></i>
+                    <i data-lucide="twitter" class="w-6 h-6 cursor-pointer opacity-80 hover:opacity-100"></i>
+                    <i data-lucide="youtube" class="w-6 h-6 cursor-pointer opacity-80 hover:opacity-100"></i>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-y-3 gap-x-8 mb-8 text-left text-[13px]">
+                     <p class="hover:underline cursor-pointer">Audio Description</p>
+                     <p class="hover:underline cursor-pointer">Help Center</p>
+                     <p class="hover:underline cursor-pointer">Gift Cards</p>
+                     <p class="hover:underline cursor-pointer">Media Center</p>
+                     <p class="hover:underline cursor-pointer">Investor Relations</p>
+                     <p class="hover:underline cursor-pointer">Jobs</p>
+                     <p class="hover:underline cursor-pointer">Terms of Use</p>
+                     <p class="hover:underline cursor-pointer">Privacy</p>
+                     <p class="hover:underline cursor-pointer">Legal Notices</p>
+                     <p class="hover:underline cursor-pointer">Cookie Preferences</p>
+                     <p class="hover:underline cursor-pointer">Corporate Information</p>
+                     <p class="hover:underline cursor-pointer">Contact Us</p>
+                </div>
+                <div class="text-left">
+                    <button class="border border-gray-500 px-4 py-1 mb-4 hover:border-white hover:text-white transition text-[13px]">Service Code</button>
+                    <p class="text-[11px]">© 1997-2024 PixelMovies, Inc.</p>
+                </div>
+            `;
+            return footer;
+        }
+
+        // --- ACTIONS ---
+        function navigateTo(view) {
+            if (appState.view === view) return;
+            appState.view = view;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            loadContent();
+        }
+
+        function handlePlay(id, type) {
+            const modal = document.getElementById('player-modal');
+            const container = document.getElementById('iframe-container');
+
+            // Fix: TV Shows need /1/1 for Videasy to default correctly usually, or simplified endpoint
+            let url = `https://player.videasy.net/${type}/${id}?color=E50914&overlay=true`;
+            if (type === 'tv') {
+                url = `https://player.videasy.net/tv/${id}/1/1?color=E50914&overlay=true`;
+            }
+
+            container.innerHTML = `<iframe src="${url}" class="w-full h-full border-0" allowfullscreen></iframe>`;
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => modal.classList.remove('opacity-0'));
+            document.body.style.overflow = 'hidden';
+        }
+
+        window.closePlayer = function () {
+            const modal = document.getElementById('player-modal');
+            const container = document.getElementById('iframe-container');
+            modal.classList.add('opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                container.innerHTML = '';
+                document.body.style.overflow = 'auto';
+            }, 300);
+        }
+
+        window.scrollRow = function (elementId, direction) {
+            const container = document.getElementById(elementId);
+            if (container) {
+                const scrollAmount = window.innerWidth * 0.75;
+                container.scrollBy({ left: direction * scrollAmount, behavior: 'smooth' });
+            }
+        }
+
+        // --- INIT ---
+        loadContent();
+
+    </script>
+</body>
+
+</html>
